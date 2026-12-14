@@ -43,7 +43,7 @@ GitHub Actions workflows are in `.github/workflows/`:
 
 - **CI** — installs clean dependencies and runs lint, typecheck, and production build on pushes and pull requests to `main`.
 - **CodeQL** — static analysis with `security-and-quality` queries on pushes, pull requests, and weekly.
-- **Security** — dependency review on pull requests and `npm audit --audit-level=high` on pushes, pull requests, and weekly.
+- **Security** — dependency review on pull requests (advisory until Dependency Graph / dependency review access is enabled for the repository) and `npm audit --audit-level=high` on pushes, pull requests, and weekly.
 
 Dependabot is configured in `.github/dependabot.yml` for npm packages and GitHub Actions.
 
