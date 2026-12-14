@@ -1,0 +1,111 @@
+@import "tailwindcss";
+
+:root {
+  --page: #F7F6F1;
+  --surface: #FFFFFF;
+  --border: #E3E1D8;
+  --text: #1B1F1C;
+  --muted: #69706A;
+  --accent: #2F5D47;
+  --accent-hover: #264C3A;
+  --accent-text-on: #F7F6F1;
+  --link: #2F5D47;
+  --tint: #E0EBE3;
+  --tint-text: #264C3A;
+  --focus-ring: #2F5D47;
+  --error: #A33A2F;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --page: #121512;
+  --surface: #1A1F1B;
+  --border: #2A302B;
+  --text: #ECEFEA;
+  --muted: #8E978F;
+  --accent: #2F6B4F;
+  --accent-hover: #3A7C5D;
+  --accent-text-on: #F3F7F4;
+  --link: #7DB898;
+  --tint: #1F2E26;
+  --tint-text: #7DB898;
+  --focus-ring: #7DB898;
+  --error: #E07B70;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --page: #121512;
+    --surface: #1A1F1B;
+    --border: #2A302B;
+    --text: #ECEFEA;
+    --muted: #8E978F;
+    --accent: #2F6B4F;
+    --accent-hover: #3A7C5D;
+    --accent-text-on: #F3F7F4;
+    --link: #7DB898;
+    --tint: #1F2E26;
+    --tint-text: #7DB898;
+    --focus-ring: #7DB898;
+    --error: #E07B70;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-text-on: var(--accent-text-on);
+  --color-link: var(--link);
+  --color-tint: var(--tint);
+  --color-tint-text: var(--tint-text);
+  --color-error: var(--error);
+
+  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html {
+    background-color: var(--page);
+    color: var(--text);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--page);
+    color: var(--text);
+    font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
