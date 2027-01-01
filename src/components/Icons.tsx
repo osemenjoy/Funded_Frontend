@@ -91,6 +91,15 @@ export function ArrowForwardIcon(props: IconProps) {
   );
 }
 
+export function PlusIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M12 5v14" />
+      <path d="M5 12h14" />
+    </BaseIcon>
+  );
+}
+
 export function ArrowBackIcon(props: IconProps) {
   return (
     <BaseIcon {...props}>

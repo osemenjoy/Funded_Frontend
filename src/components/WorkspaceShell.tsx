@@ -261,7 +261,17 @@ export function WorkspaceShell({
         </nav>
       </div>
 
-      <div className="border-t border-border pt-4">
+      <div className="border-t border-border pt-4 flex flex-col gap-1">
+        {session?.is_admin && (
+          <Link
+            href="/admin"
+            onClick={() => setMobileNavOpen(false)}
+            className="flex items-center gap-3 px-3 min-h-[44px] rounded-[8px] font-medium text-[14px] leading-[20px] text-muted hover:text-text hover:bg-page no-underline transition-colors duration-150 ease-out whitespace-nowrap"
+          >
+            <DashboardIcon className="w-[18px] h-[18px]" />
+            <span>Admin dashboard</span>
+          </Link>
+        )}
         <Link
           href="/directory?tab=settings"
           aria-current={activeNav === "settings" ? "page" : undefined}
@@ -414,6 +424,16 @@ export function WorkspaceShell({
                   role="menu"
                   className="absolute right-0 mt-2 w-[200px] bg-surface border border-border rounded-[12px] p-2 z-30 flex flex-col gap-1"
                 >
+                  {session?.is_admin && (
+                    <Link
+                      href="/admin"
+                      role="menuitem"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="flex items-center min-h-[44px] px-3 rounded-[8px] text-[14px] text-text hover:bg-page no-underline"
+                    >
+                      Admin dashboard
+                    </Link>
+                  )}
                   <Link
                     href="/browse"
                     role="menuitem"

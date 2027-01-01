@@ -49,23 +49,35 @@ export interface HealthResponse {
 export interface AuthSession extends TokenResponse {
   email: string;
   full_name?: string;
+  is_admin?: boolean;
   expires_at: number;
   refresh_expires_at: number;
+}
+
+export interface MeResponse {
+  id: string;
+  full_name: string;
+  email: string;
+  is_email_verified: boolean;
+  is_admin: boolean;
 }
 
 export class ApiError extends Error {
   status: number;
   fieldErrors: Record<string, string>;
+  code?: string;
 
   constructor(
     status: number,
     message: string,
-    fieldErrors: Record<string, string> = {}
+    fieldErrors: Record<string, string> = {},
+    code?: string
   ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.fieldErrors = fieldErrors;
+    this.code = code;
   }
 }
 
@@ -81,10 +93,46 @@ function titleizeField(loc: (string | number)[] | undefined): string {
 function parseErrorBody(
   body: unknown,
   status: number
-): { message: string; fieldErrors: Record<string, string> } {
+): { message: string; fieldErrors: Record<string, string>; code?: string } {
   const fieldErrors: Record<string, string> = {};
   if (body && typeof body === "object") {
     const record = body as Record<string, unknown>;
+
+    // Funded API error envelope: { error: { code, message, details? } }
+    if (record.error && typeof record.error === "object") {
+      const envelope = record.error as {
+        code?: unknown;
+        message?: unknown;
+        details?: unknown;
+      };
+      const code =
+        typeof envelope.code === "string" ? envelope.code : undefined;
+      const message =
+        typeof envelope.message === "string"
+          ? envelope.message
+          : `Request failed (${status}). Please try again.`;
+
+      if (Array.isArray(envelope.details)) {
+        const messages: string[] = [];
+        for (const entry of envelope.details) {
+          if (!entry || typeof entry !== "object") continue;
+          const detail = entry as {
+            loc?: (string | number)[];
+            msg?: string;
+          };
+          const field = titleizeField(detail.loc);
+          const msg = detail.msg ?? "Invalid value";
+          if (field) fieldErrors[field.toLowerCase()] = msg;
+          messages.push(field ? `${field}: ${msg}` : msg);
+        }
+        if (messages.length > 0) {
+          return { message: messages.join("; "), fieldErrors, code };
+        }
+      }
+
+      return { message, fieldErrors, code };
+    }
+
     if (typeof record.detail === "string") {
       return { message: record.detail, fieldErrors };
     }
@@ -116,9 +164,10 @@ function parseErrorBody(
   };
 }
 
-async function apiRequest<T>(
+export async function apiRequest<T>(
   path: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
+  accessToken?: string
 ): Promise<T> {
   let response: Response;
   try {
@@ -126,6 +175,9 @@ async function apiRequest<T>(
       ...options,
       headers: {
         "Content-Type": "application/json",
+        ...(accessToken
+          ? { Authorization: `Bearer ${accessToken}` }
+          : {}),
         ...(options.headers ?? {}),
       },
       cache: "no-store",
@@ -148,8 +200,11 @@ async function apiRequest<T>(
   }
 
   if (!response.ok) {
-    const { message, fieldErrors } = parseErrorBody(parsed, response.status);
-    throw new ApiError(response.status, message, fieldErrors);
+    const { message, fieldErrors, code } = parseErrorBody(
+      parsed,
+      response.status
+    );
+    throw new ApiError(response.status, message, fieldErrors, code);
   }
 
   return parsed as T;
@@ -157,6 +212,10 @@ async function apiRequest<T>(
 
 export function getHealth(): Promise<HealthResponse> {
   return apiRequest<HealthResponse>("/health");
+}
+
+export function getCurrentUser(accessToken?: string): Promise<MeResponse> {
+  return apiRequest<MeResponse>("/auth/me", {}, accessToken);
 }
 
 export function registerUser(
@@ -290,7 +349,7 @@ function writeSession(session: AuthSession | null) {
 
 export function saveAuthSession(
   tokens: TokenResponse,
-  user: { email: string; full_name?: string }
+  user: { email: string; full_name?: string; is_admin?: boolean }
 ): AuthSession {
   const existing = getAuthSession();
   const now = Date.now();
@@ -302,11 +361,28 @@ export function saveAuthSession(
     email: user.email,
     full_name:
       user.full_name ?? (sameUser ? existing?.full_name : undefined),
+    is_admin:
+      user.is_admin ?? (sameUser ? existing?.is_admin : undefined),
     expires_at: now + tokens.expires_in * 1000,
     refresh_expires_at: now + tokens.refresh_expires_in * 1000,
   };
   writeSession(session);
   return session;
+}
+
+export function updateAuthSessionUser(user: {
+  full_name?: string;
+  is_admin?: boolean;
+}): AuthSession | null {
+  const current = getAuthSession();
+  if (!current) return null;
+  const next: AuthSession = {
+    ...current,
+    full_name: user.full_name ?? current.full_name,
+    is_admin: user.is_admin ?? current.is_admin,
+  };
+  writeSession(next);
+  return next;
 }
 
 export function clearAuthSession() {
