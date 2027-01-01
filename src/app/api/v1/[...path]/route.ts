@@ -1,8 +1,18 @@
-const API_ORIGIN = (
-  process.env.FUNDED_API_URL ??
-  process.env.NEXT_PUBLIC_API_URL ??
-  "http://localhost:8000"
-).replace(/\/+$/, "");
+function resolveApiOrigin(): string {
+  const raw =
+    process.env.FUNDED_API_URL ??
+    process.env.NEXT_PUBLIC_API_URL ??
+    "http://localhost:8000";
+  // Tolerate pasted quotes, trailing slashes, or a trailing /api/v1.
+  return raw
+    .trim()
+    .replace(/^["']|["']$/g, "")
+    .replace(/\/+$/, "")
+    .replace(/\/api\/v1$/i, "")
+    .replace(/\/+$/, "");
+}
+
+const API_ORIGIN = resolveApiOrigin();
 
 async function proxyRequest(
   request: Request,
@@ -46,7 +56,16 @@ async function proxyRequest(
       status: upstream.status,
       headers: responseHeaders,
     });
-  } catch {
+  } catch (error) {
+    console.error("[api-proxy] Unable to reach Funded API", {
+      origin: API_ORIGIN,
+      upstreamUrl,
+      error: error instanceof Error ? error.message : String(error),
+      cause:
+        error instanceof Error && "cause" in error
+          ? String((error as Error & { cause?: unknown }).cause)
+          : undefined,
+    });
     return Response.json(
       { detail: "Unable to reach the Funded API. Please try again shortly." },
       { status: 502 }
