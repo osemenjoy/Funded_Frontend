@@ -5,7 +5,12 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { EyeIcon, EyeOffIcon } from "@/components/Icons";
 import { PublicHeader } from "@/components/PublicHeader";
-import { ApiError, loginUser, saveAuthSession } from "@/lib/api";
+import {
+  ApiError,
+  getCurrentUser,
+  loginUser,
+  saveAuthSession,
+} from "@/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -26,16 +31,39 @@ export default function LoginPage() {
         password,
       });
       let fullName: string | undefined;
+      let isAdmin: boolean | undefined;
+      let resolvedEmail = normalizedEmail;
       try {
-        fullName =
-          window.localStorage.getItem(
-            `funded-display-name:${normalizedEmail.toLowerCase()}`
-          ) ?? undefined;
+        const me = await getCurrentUser(tokens.access_token);
+        fullName = me.full_name;
+        isAdmin = me.is_admin;
+        resolvedEmail = me.email;
       } catch {
-        // ignore storage errors
+        // Fall back to locally stored display name if /auth/me is unavailable.
       }
-      saveAuthSession(tokens, { email: normalizedEmail, full_name: fullName });
-      router.push("/directory");
+      if (!fullName) {
+        try {
+          fullName =
+            window.localStorage.getItem(
+              `funded-display-name:${normalizedEmail.toLowerCase()}`
+            ) ?? undefined;
+        } catch {
+          // ignore storage errors
+        }
+      }
+      saveAuthSession(tokens, {
+        email: resolvedEmail,
+        full_name: fullName,
+        is_admin: isAdmin,
+      });
+      const nextParam = new URLSearchParams(window.location.search).get("next");
+      const destination =
+        nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
+          ? nextParam
+          : isAdmin
+            ? "/admin"
+            : "/directory";
+      router.push(destination);
     } catch (err) {
       setError(
         err instanceof ApiError

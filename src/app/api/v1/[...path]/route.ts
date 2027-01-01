@@ -1,7 +1,8 @@
-const API_ORIGIN =
+const API_ORIGIN = (
   process.env.FUNDED_API_URL ??
   process.env.NEXT_PUBLIC_API_URL ??
-  "https://funded-api-staging.onrender.com";
+  "http://localhost:8000"
+).replace(/\/+$/, "");
 
 async function proxyRequest(
   request: Request,
@@ -16,6 +17,8 @@ async function proxyRequest(
   if (contentType) headers.set("content-type", contentType);
   const accept = request.headers.get("accept");
   if (accept) headers.set("accept", accept);
+  const authorization = request.headers.get("authorization");
+  if (authorization) headers.set("authorization", authorization);
 
   let body: string | undefined;
   if (request.method !== "GET" && request.method !== "HEAD") {
@@ -36,7 +39,10 @@ async function proxyRequest(
       responseHeaders.set("content-type", upstreamContentType);
     }
 
-    return new Response(await upstream.text(), {
+    const responseBody =
+      upstream.status === 204 ? null : await upstream.text();
+
+    return new Response(responseBody, {
       status: upstream.status,
       headers: responseHeaders,
     });
